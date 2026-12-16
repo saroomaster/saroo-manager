@@ -1,5 +1,27 @@
 # SAROO Manager
 
+**[Open SAROO Manager](https://saroomaster.github.io/saroo-manager/)** · [English](#english) · [Português](#português)
+
+## English
+
+A browser-based manager for the **SAROO** (Sega Saturn) SD card. It reads every game the same way the official firmware ([tpunix/SAROO](https://github.com/tpunix/SAROO)) does, so you can manage covers, `saroocfg.txt` and saves without installing anything. The interface is available in English and Portuguese (PT/EN switch at the top).
+
+No games or ROMs are included.
+
+**How to use:** open the link above in **Chrome or Edge** on a computer, click **Open SD card** and pick the root of the card (the folder that contains `SAROO`). Firefox/Safari can use **Open read-only**: changed files are downloaded for you to copy to the card. A `.bak` copy is always made before overwriting a file.
+
+**Features**
+- **Games:** identifies each game by its IP.BIN and flags what won't boot (`.cue` without `BINARY`, missing `.cue`, `.chd` and other unsupported formats, loose files in `ISO`, folders hidden by categories, paths too long). Creates the `.cue` for single-`.bin` games.
+- **Covers (`cover.bin`):** shows the cover each game gets, downloads missing covers from [libretro-thumbnails](https://github.com/libretro-thumbnails/Sega_-_Saturn) matched by **disc ID** (so fan translations and hacks work), accepts your own images (converted to 256 colors, 128×192 or 128×128), and writes a **full** or **slim** `cover.bin`.
+- **Settings (`saroocfg.txt`):** menu language, A-Z order, disc swapping, categories, per-game `sector_delay`/`play_delay`/`pend_delay`/`exmem`/`multi_disc`, community recommendations from [williamdsw](https://github.com/williamdsw/saroo-configuration-list) and tpunix, and validation using the firmware parser's rules.
+- **Saves:** maps `SS_SAVE.BIN` slots to the games on the card and makes a `.zip` backup.
+
+**Firmware details it respects:** `cover_init()` only loads 64 KB of the `cover.bin` index, so the firmware only searches the **first 2048 covers** (covertool reserves 16384, and the official `cover.bin` already has ~2025). When saving, the manager puts the covers of the games on your card first. The first `saroocfg.txt` section must be `[global]`; only the first section matching a game counts; lines starting with a space are ignored.
+
+---
+
+## Português
+
 Gerenciador do cartão SD do **SAROO** (Sega Saturn) que roda no navegador. Ele abre o cartão e lê cada jogo do mesmo jeito que o firmware oficial ([tpunix/SAROO](https://github.com/tpunix/SAROO)) lê. Com ele dá pra cuidar das capas, do `saroocfg.txt` e dos saves sem instalar nada.
 
 Nenhum jogo ou ROM está incluído. Use apenas arquivos que você obteve legalmente.

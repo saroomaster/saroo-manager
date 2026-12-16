@@ -12,10 +12,13 @@
   const COVER_FW_LIMIT = 2048;           // o firmware só lê 64 KB do índice (find_cover)
   const COVER_SIZES = [[128, 192], [128, 128]];
 
+  let LANG = 'pt';
+  const T = (pt, en) => LANG === 'en' ? en : pt;
+  function setLang(l) { LANG = l === 'en' ? 'en' : 'pt'; }
   const LANGS = [
-    [0, '中文 (Chinês)'], [1, 'English'], [2, 'Português do Brasil'], [3, '日本語 (Japonês)'],
-    [4, 'Français'], [5, 'Русский (Russo)'], [6, '繁中 (Chinês trad.)'], [7, 'Deutsch'],
-    [8, 'Español'], [9, 'Italiano'], [10, 'Polski'], [11, 'Svenska'], [12, 'Ελληνικά (Grego)'],
+    [0, '中文 (Chinese)'], [1, 'English'], [2, 'Português do Brasil'], [3, '日本語 (Japanese)'],
+    [4, 'Français'], [5, 'Русский (Russian)'], [6, '繁中 (Trad. Chinese)'], [7, 'Deutsch'],
+    [8, 'Español'], [9, 'Italiano'], [10, 'Polski'], [11, 'Svenska'], [12, 'Ελληνικά (Greek)'],
     [13, 'Română'],
   ];
 
@@ -68,15 +71,15 @@
     return g;
   }
 
-  const AREA_NAMES = { J: 'Japão', T: 'Ásia (NTSC)', U: 'EUA', B: 'Brasil', K: 'Coreia', A: 'Ásia (PAL)', E: 'Europa', L: 'América Latina' };
+  const AREA_NAMES = { J: ['Japão', 'Japan'], T: ['Ásia (NTSC)', 'Asia (NTSC)'], U: ['EUA', 'USA'], B: ['Brasil', 'Brazil'], K: ['Coreia', 'Korea'], A: ['Ásia (PAL)', 'Asia (PAL)'], E: ['Europa', 'Europe'], L: ['América Latina', 'Latin America'] };
 
   function parseIP(buf) {
     const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
-    if (u8.length < 0x70) return { ok: false, error: 'Arquivo pequeno demais para conter o IP.BIN' };
+    if (u8.length < 0x70) return { ok: false, error: T('Arquivo pequeno demais para conter o IP.BIN', 'File too small to contain an IP.BIN') };
     let base;
     if (latin1(u8, 0, 16) === IP_SIG) base = 0;
     else if (latin1(u8, 16, 16) === IP_SIG) base = 16;
-    else return { ok: false, error: 'Não é imagem de Sega Saturn (assinatura "SEGA SEGASATURN" não encontrada no início)' };
+    else return { ok: false, error: T('Não é imagem de Sega Saturn (assinatura "SEGA SEGASATURN" não encontrada no início)', 'Not a Sega Saturn image ("SEGA SEGASATURN" signature not found at the start)') };
     const ip = u8.subarray(base);
     const gameId = latin1(ip, 0x20, 16);
     const coverId = coverIdFrom16(gameId);
@@ -92,7 +95,7 @@
       date: latin1(ip, 0x30, 8).trim(),
       device: latin1(ip, 0x38, 8).trim(),
       area,
-      areaNames: area.split('').filter(c => AREA_NAMES[c]).map(c => AREA_NAMES[c]),
+      areaNames: area.split('').filter(c => AREA_NAMES[c]).map(c => AREA_NAMES[c][LANG === 'en' ? 1 : 0]),
       peripherals: latin1(ip, 0x50, 16).trim(),
       title: ip.length >= 0xD0 ? latin1(ip, 0x60, 112).replace(/\s+/g, ' ').trim() : '',
       hash: adler32(ip, 0x30, 64),
@@ -100,7 +103,7 @@
     res.hashHex = hex8(res.hash);
     res.coverIdTooLong = coverId.length > 11;
     const dm = /^(\d{4})(\d{2})(\d{2})$/.exec(res.date);
-    res.dateFmt = dm ? `${dm[3]}/${dm[2]}/${dm[1]}` : res.date;
+    res.dateFmt = dm ? T(`${dm[3]}/${dm[2]}/${dm[1]}`, `${dm[1]}-${dm[2]}-${dm[3]}`) : res.date;
     const disc = /CD-(\d+)\/(\d+)/.exec(res.device);
     res.discNum = disc ? +disc[1] : null;
     res.discTotal = disc ? +disc[2] : null;
@@ -156,17 +159,17 @@
       if (!t.length) continue;
       const kw = t[0];
       if (kw.toUpperCase() === 'FILE') {
-        if (kw !== 'FILE') errors.push('Palavra "FILE" em minúsculas — o SAROO só aceita em maiúsculas');
-        if (t.length < 2) { errors.push('Linha FILE sem nome de arquivo'); continue; }
+        if (kw !== 'FILE') errors.push(T('Palavra "FILE" em minúsculas — o SAROO só aceita em maiúsculas', 'Keyword "FILE" in lowercase — SAROO only accepts it in uppercase'));
+        if (t.length < 2) { errors.push(T('Linha FILE sem nome de arquivo', 'FILE line without a file name')); continue; }
         const type = t[2] || '';
-        if (type !== 'BINARY') errors.push(`Arquivo "${t[1]}" declarado como "${type || '(vazio)'}"; o SAROO só aceita BINARY`);
+        if (type !== 'BINARY') errors.push(T(`Arquivo "${t[1]}" declarado como "${type || '(vazio)'}"; o SAROO só aceita BINARY`, `File "${t[1]}" declared as "${type || '(empty)'}"; SAROO only accepts BINARY`));
         files.push({ name: t[1], type });
       } else if (kw.toUpperCase() === 'TRACK') {
         tracks.push({ num: +t[1], mode: (t[2] || '').toUpperCase(), file: files.length - 1 });
       }
     }
-    if (!files.length) errors.push('O .cue não referencia nenhum arquivo (FILE)');
-    if (!tracks.length) warnings.push('O .cue não tem nenhuma linha TRACK');
+    if (!files.length) errors.push(T('O .cue não referencia nenhum arquivo (FILE)', 'The .cue references no file (FILE)'));
+    if (!tracks.length) warnings.push(T('O .cue não tem nenhuma linha TRACK', 'The .cue has no TRACK line'));
     return { files, tracks, errors, warnings };
   }
 
@@ -217,15 +220,15 @@
 
   // list: [{serial, hash, w, h, palette(1024), pixels(w*h)}]
   function buildCoverBin(list) {
-    if (list.length > COVER_INDEX_MAX) throw new Error('Capas demais (máx. ' + COVER_INDEX_MAX + ')');
+    if (list.length > COVER_INDEX_MAX) throw new Error(T('Capas demais (máx. ', 'Too many covers (max. ') + COVER_INDEX_MAX + ')');
     const index = new Uint8Array(COVER_INDEX_BYTES);
     const dv = new DataView(index.buffer);
     const blobs = [];
     const seen = new Map();
     let pos = COVER_INDEX_BYTES;
     list.forEach((c, i) => {
-      if (c.serial.length > 11) throw new Error(`ID "${c.serial}" tem mais de 11 caracteres`);
-      if (c.palette.length !== 1024 || c.pixels.length !== c.w * c.h) throw new Error(`Imagem inválida em ${c.serial}`);
+      if (c.serial.length > 11) throw new Error(T(`ID "${c.serial}" tem mais de 11 caracteres`, `ID "${c.serial}" is longer than 11 characters`));
+      if (c.palette.length !== 1024 || c.pixels.length !== c.w * c.h) throw new Error(T(`Imagem inválida em ${c.serial}`, `Invalid image for ${c.serial}`));
       const key = adler32(c.palette) + ':' + adler32(c.pixels) + ':' + c.w + 'x' + c.h;
       let off = null;
       const cand = seen.get(key);
@@ -573,35 +576,35 @@
       const issues = [];
       const secs = this.sections();
       const add = (level, msg, line) => issues.push({ level, msg, line: line === undefined ? null : line + 1 });
-      if (!secs.length) { add('grave', 'O arquivo não tem nenhuma seção. O firmware exige [global] como primeira seção.'); return issues; }
-      if (secs[0].name !== 'global') add('grave', `A primeira seção é [${secs[0].name}], mas o firmware exige que seja [global]. Do jeito que está, o arquivo inteiro é ignorado.`, secs[0].line);
-      secs.forEach(s => { if (s.broken) add('grave', `Cabeçalho de seção sem "]": o firmware para de ler o arquivo nesse ponto.`, s.line); });
+      if (!secs.length) { add('grave', T('O arquivo não tem nenhuma seção. O firmware exige [global] como primeira seção.', 'The file has no sections. The firmware requires [global] as the first section.')); return issues; }
+      if (secs[0].name !== 'global') add('grave', T(`A primeira seção é [${secs[0].name}], mas o firmware exige que seja [global]. Do jeito que está, o arquivo inteiro é ignorado.`, `The first section is [${secs[0].name}], but the firmware requires [global]. As it is, the whole file is ignored.`), secs[0].line);
+      secs.forEach(s => { if (s.broken) add('grave', T(`Cabeçalho de seção sem "]": o firmware para de ler o arquivo nesse ponto.`, `Section header without "]": the firmware stops reading the file here.`), s.line); });
       const seen = [];
       secs.slice(1).forEach(s => {
         if (s.broken) return;
-        if (s.name === 'global') { add('atencao', 'Há uma segunda seção [global]; ela é tratada como jogo e não vale.', s.line); return; }
+        if (s.name === 'global') { add('atencao', T('Há uma segunda seção [global]; ela é tratada como jogo e não vale.', 'There is a second [global] section; it is treated as a game and ignored.'), s.line); return; }
         const dup = seen.find(o => gameidMatch(o.name, s.name));
-        if (dup) add('atencao', `A seção [${s.name}] repete [${dup.name}] (linha ${dup.line + 1}). Só a primeira vale.`, s.line);
+        if (dup) add('atencao', T(`A seção [${s.name}] repete [${dup.name}] (linha ${dup.line + 1}). Só a primeira vale.`, `Section [${s.name}] repeats [${dup.name}] (line ${dup.line + 1}). Only the first one counts.`), s.line);
         else seen.push(s);
       });
       this.lines.forEach((l, i) => {
         if (!l.trim() || l.startsWith('#') || isHeader(l)) return;
-        if (/^[ \t]+/.test(l) && cfgKeyOf(l.trim())) { add('atencao', `Linha com espaço no começo é ignorada pelo firmware: "${l.trim()}"`, i); return; }
-        if (!cfgKeyOf(l)) add('info', `Linha não reconhecida (o firmware ignora): "${l.trim()}"`, i);
+        if (/^[ \t]+/.test(l) && cfgKeyOf(l.trim())) { add('atencao', T(`Linha com espaço no começo é ignorada pelo firmware: "${l.trim()}"`, `Line starting with a space is ignored by the firmware: "${l.trim()}"`), i); return; }
+        if (!cfgKeyOf(l)) add('info', T(`Linha não reconhecida (o firmware ignora): "${l.trim()}"`, `Unrecognized line (ignored by the firmware): "${l.trim()}"`), i);
       });
       if (secs[0].name === 'global') {
         const g = secs[0];
         this.settings(g).forEach(x => {
-          if (x.key === 'lang_id' && (x.value < 0 || x.value > 13)) add('atencao', `lang_id = ${x.value} não existe (use 0 a 13).`, x.i);
-          if (x.key === 'sort_mode' && ![0, 1, 2].includes(x.value)) add('atencao', `sort_mode = ${x.value} não é 0, 1 ou 2.`, x.i);
-          if (x.key === 'exmem_' && !/^[14]M/.test(x.value)) add('atencao', `exmem_ só aceita 1M ou 4M.`, x.i);
+          if (x.key === 'lang_id' && (x.value < 0 || x.value > 13)) add('atencao', T(`lang_id = ${x.value} não existe (use 0 a 13).`, `lang_id = ${x.value} does not exist (use 0 to 13).`), x.i);
+          if (x.key === 'sort_mode' && ![0, 1, 2].includes(x.value)) add('atencao', T(`sort_mode = ${x.value} não é 0, 1 ou 2.`, `sort_mode = ${x.value} is not 0, 1 or 2.`), x.i);
+          if (x.key === 'exmem_' && !/^[14]M/.test(x.value)) add('atencao', T(`exmem_ só aceita 1M ou 4M.`, `exmem_ only accepts 1M or 4M.`), x.i);
         });
         const cats = this.categories();
-        if (cats.length > 12) add('atencao', `Há ${cats.length} categorias; o firmware só usa as 12 primeiras.`);
-        cats.forEach(c => { if (c.length > 31) add('atencao', `Categoria "${c}" tem mais de 31 caracteres e será cortada.`); });
+        if (cats.length > 12) add('atencao', T(`Há ${cats.length} categorias; o firmware só usa as 12 primeiras.`, `There are ${cats.length} categories; the firmware only uses the first 12.`));
+        cats.forEach(c => { if (c.length > 31) add('atencao', T(`Categoria "${c}" tem mais de 31 caracteres e será cortada.`, `Category "${c}" is longer than 31 characters and will be cut.`)); });
       }
       secs.slice(1).forEach(s => this.settings(s).forEach(x => {
-        if (CFG_KEYS.find(k => k[0] === x.key)[1]) add('atencao', `"${x.key}" só funciona dentro do [global]; na seção [${s.name}] é ignorado.`, x.i);
+        if (CFG_KEYS.find(k => k[0] === x.key)[1]) add('atencao', T(`"${x.key}" só funciona dentro do [global]; na seção [${s.name}] é ignorado.`, `"${x.key}" only works inside [global]; in section [${s.name}] it is ignored.`), x.i);
       }));
       return issues;
     }
@@ -709,9 +712,9 @@
     scored.sort((a, b) => b.score - a.score);
     return scored.slice(0, opts.limit || 8);
   }
-  function regionHints(areaNames) {
-    const map = { 'Japão': 'Japan', 'EUA': 'USA', 'Europa': 'Europe', 'Brasil': 'Brazil', 'Coreia': 'Korea', 'Ásia (NTSC)': 'Asia', 'Ásia (PAL)': 'Asia' };
-    return (areaNames || []).map(a => map[a]).filter(Boolean);
+  function regionHints(area) {
+    const map = { J: 'Japan', U: 'USA', E: 'Europe', B: 'Brazil', K: 'Korea', T: 'Asia', A: 'Asia' };
+    return String(area || '').split('').map(c => map[c]).filter(Boolean);
   }
 
 
@@ -736,7 +739,7 @@
   }
 
   const api = {
-    IP_SIG, COVER_INDEX_MAX, COVER_FW_LIMIT, COVER_SIZES, LANGS, GAME_KEYS, CFG_KEYS,
+    setLang, IP_SIG, COVER_INDEX_MAX, COVER_FW_LIMIT, COVER_SIZES, LANGS, GAME_KEYS, CFG_KEYS,
     latin1, cstr, hex8, adler32, crc32,
     parseIP, coverIdFrom16, gameidSplit, gameidMatch,
     cueTokens, parseCue, makeCue,

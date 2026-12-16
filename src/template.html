@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAROO Manager</title>
-<meta name="description" content="Gerenciador do cartão SD do SAROO (Sega Saturn): jogos, capas do cover.bin, saroocfg.txt e backup de saves, tudo no navegador.">
+<meta name="description" content="SAROO (Sega Saturn) SD card manager: games, cover.bin covers, saroocfg.txt and save backups, all in the browser. Gerenciador do cartão SD do SAROO.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -42,15 +42,19 @@ nav button{flex:none;background:none;border:0;border-bottom:3px solid transparen
 nav button.on{color:var(--ink);border-bottom-color:var(--acc)}
 nav .cnt{font-size:12px;margin-inline-start:6px;padding:1px 7px;border-radius:99px;background:var(--panel2)}
 nav .cnt.bad{background:var(--bad);color:#fff}
+.lsw{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.lsw button{border:0;border-radius:0;min-height:40px;padding:6px 12px;background:none;color:var(--mute);font-weight:600}
+.lsw button.on{background:var(--panel2);color:var(--ink)}
 </style>
 <header>
   <div class="wrap">
     <div class="logo">
       <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="pl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fb0ff"/><stop offset="1" stop-color="#1b5fb8"/></linearGradient></defs><circle cx="20" cy="20" r="11" fill="url(#pl)"/><ellipse cx="20" cy="21" rx="18.5" ry="6" fill="none" stroke="#ff7a1a" stroke-width="2.6" transform="rotate(-18 20 21)"/><path d="M9.5 17a11 11 0 0 1 21 0" fill="none" stroke="#9fd0ff" stroke-width="1.4" opacity=".7"/></svg>
-      <div><h1>SAROO Manager</h1><span>Cartão SD do SAROO para Sega Saturn</span></div>
+      <div><h1>SAROO Manager</h1><span data-en="SAROO SD card manager for Sega Saturn">Cartão SD do SAROO para Sega Saturn</span></div>
     </div>
     <div id="sdinfo">Nenhum cartão aberto</div>
-    <button class="pri" id="btnOpen">Abrir cartão SD</button>
+    <div id="langSw" class="lsw" role="group" aria-label="Idioma / Language"><button data-l="pt">PT</button><button data-l="en">EN</button></div>
+    <button class="pri" id="btnOpen" data-en="Open SD card">Abrir cartão SD</button>
   </div>
   <div class="wrap"><nav id="tabs" hidden></nav></div>
 </header>
@@ -78,21 +82,22 @@ nav .cnt.bad{background:var(--bad);color:#fff}
 <section id="intro" class="wrap">
   <div class="grid">
     <div>
-      <h2>Seu cartão do SAROO, organizado de verdade.</h2>
-      <p>Abra o cartão SD e o gerenciador lê cada jogo do jeito que o cart lê: identifica pelo IP.BIN, encontra a capa no <code>cover.bin</code>, aplica o <code>saroocfg.txt</code> e aponta o que vai dar problema antes de você ligar o Saturn.</p>
+      <h2 data-en="Your SAROO card, properly organized.">Seu cartão do SAROO, organizado de verdade.</h2>
+      <p data-en="Open the SD card and the manager reads every game the way the cart does: it identifies it by its IP.BIN, finds its cover in <code>cover.bin</code>, applies <code>saroocfg.txt</code> and points out what will fail before you turn the Saturn on.">Abra o cartão SD e o gerenciador lê cada jogo do jeito que o cart lê: identifica pelo IP.BIN, encontra a capa no <code>cover.bin</code>, aplica o <code>saroocfg.txt</code> e aponta o que vai dar problema antes de você ligar o Saturn.</p>
       <ul>
-        <li>Capas: troque, baixe da base libretro ou envie a sua, e enxugue o <code>cover.bin</code> (o firmware só enxerga 2048 capas).</li>
-        <li>Configuração: idioma, ordem alfabética, categorias e ajustes por jogo com as recomendações da comunidade.</li>
-        <li>Saves: veja quais jogos têm save e faça backup de tudo num .zip.</li>
+        <li data-en="Covers: replace them, download from the libretro database (matched by disc ID) or upload your own, and slim down <code>cover.bin</code> (the firmware only sees 2048 covers).">Capas: troque, baixe da base libretro (pelo ID do disco) ou envie a sua, e enxugue o <code>cover.bin</code> (o firmware só enxerga 2048 capas).</li>
+        <li data-en="Settings: menu language, alphabetical order, categories and per-game tweaks with community recommendations.">Configuração: idioma, ordem alfabética, categorias e ajustes por jogo com as recomendações da comunidade.</li>
+        <li data-en="Saves: see which games have saves and back everything up in a .zip.">Saves: veja quais jogos têm save e faça backup de tudo num .zip.</li>
       </ul>
       <div class="row" style="margin-top:20px">
-        <button class="pri" id="btnOpen2">Abrir cartão SD</button>
-        <label class="mute small"><input type="file" id="roInput" webkitdirectory hidden>Sem suporte a pasta? <a href="#" id="roLink" style="color:#8ec2ff">Abrir só para leitura</a></label>
+        <button class="pri" id="btnOpen2" data-en="Open SD card">Abrir cartão SD</button>
+        <input type="file" id="roInput" webkitdirectory hidden>
+        <span class="mute small"><span data-en="No folder support?">Sem suporte a pasta?</span> <a href="#" id="roLink" style="color:#8ec2ff" data-en="Open read-only">Abrir só para leitura</a></span>
       </div>
-      <p class="req">Funciona no Chrome ou Edge no computador. Selecione a raiz do cartão (a que contém a pasta <code>SAROO</code>). Nada é enviado para a internet; antes de gravar qualquer arquivo, uma cópia <code>.bak</code> é criada.</p>
+      <p class="req" data-en="Works in Chrome or Edge on a computer. Select the root of the card (the one that contains the <code>SAROO</code> folder). Nothing is uploaded anywhere; before writing any file, a <code>.bak</code> copy is made.">Funciona no Chrome ou Edge no computador. Selecione a raiz do cartão (a que contém a pasta <code>SAROO</code>). Nada é enviado para a internet; antes de gravar qualquer arquivo, uma cópia <code>.bak</code> é criada.</p>
     </div>
     <div class="menu" aria-hidden="true">
-      <div class="mh"><span>SAROO · Jogos</span><span>12 / 148</span></div>
+      <div class="mh"><span data-en="SAROO · Games">SAROO · Jogos</span><span>12 / 148</span></div>
       <div class="ml">
         <ol><li>Astal (USA)</li><li>Burning Rangers (USA)</li><li>Clockwork Knight (USA)</li><li class="sel">Dragon Force (USA)</li><li>Grandia (Japan) (Disc 1)</li><li>Guardian Heroes (USA)</li><li>Nights into Dreams (USA)</li><li>Panzer Dragoon II Zwei (USA)</li><li>Radiant Silvergun (Japan)</li></ol>
         <div class="cv"><div>DRAGON<br>FORCE<small>128 × 192 · cover.bin</small></div></div>
@@ -173,12 +178,12 @@ dl.kv dt{color:var(--mute)}dl.kv dd{margin:0;overflow-wrap:anywhere}
 #busy div{background:var(--panel);border:1px solid var(--line);padding:20px 24px;border-radius:12px;min-width:280px;text-align:center}
 @media(max-width:640px){.gd,.ed{grid-template-columns:minmax(0,1fr)}.gd .big{width:160px}}
 </style>
-<dialog id="dlg"><div class="dh"><h3 id="dlgT"></h3><button id="dlgX" aria-label="Fechar">Fechar</button></div><div class="db" id="dlgB"></div></dialog>
+<dialog id="dlg"><div class="dh"><h3 id="dlgT"></h3><button id="dlgX" data-en="Close">Fechar</button></div><div class="db" id="dlgB"></div></dialog>
 <div id="toast" role="status"></div>
-<div id="busy"><div><b id="busyT">Trabalhando…</b><div class="meter"><i id="busyM" style="width:0"></i></div><div class="small mute" id="busyS"></div></div></div>
+<div id="busy"><div><b id="busyT">…</b><div class="meter"><i id="busyM" style="width:0"></i></div><div class="small mute" id="busyS"></div></div></div>
 
 <footer class="wrap small mute" style="padding-block:24px;border-top:1px solid var(--line)">
-  SAROO Manager · formatos conferidos no firmware oficial <a style="color:#8ec2ff" href="https://github.com/tpunix/SAROO">tpunix/SAROO</a> · capas da base <a style="color:#8ec2ff" href="https://github.com/libretro-thumbnails/Sega_-_Saturn">libretro-thumbnails</a> · configurações recomendadas de <a style="color:#8ec2ff" href="https://github.com/williamdsw/saroo-configuration-list">williamdsw</a>. Nenhum jogo ou ROM incluído.
+  <span data-en='SAROO Manager · formats checked against the official firmware <a style="color:#8ec2ff" href="https://github.com/tpunix/SAROO">tpunix/SAROO</a> · covers from <a style="color:#8ec2ff" href="https://github.com/libretro-thumbnails/Sega_-_Saturn">libretro-thumbnails</a> · recommended settings by <a style="color:#8ec2ff" href="https://github.com/williamdsw/saroo-configuration-list">williamdsw</a>. No games or ROMs included. · <a style="color:#8ec2ff" href="https://github.com/saroomaster/saroo-manager">Source code</a>'>SAROO Manager · formatos conferidos no firmware oficial <a style="color:#8ec2ff" href="https://github.com/tpunix/SAROO">tpunix/SAROO</a> · capas da base <a style="color:#8ec2ff" href="https://github.com/libretro-thumbnails/Sega_-_Saturn">libretro-thumbnails</a> · configurações recomendadas de <a style="color:#8ec2ff" href="https://github.com/williamdsw/saroo-configuration-list">williamdsw</a>. Nenhum jogo ou ROM incluído. · <a style="color:#8ec2ff" href="https://github.com/saroomaster/saroo-manager">Código-fonte</a></span>
 </footer>
 
 <script>/*BOXART*/</script>
