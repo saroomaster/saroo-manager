@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAROO Manager</title>
+<meta name="description" content="Gerenciador do cartão SD do SAROO (Sega Saturn): jogos, capas do cover.bin, saroocfg.txt e backup de saves, tudo no navegador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1016;--panel:#151b24;--panel2:#1c2430;--line:#2a3442;--ink:#e8edf3;--mute:#93a1b2;--blue:#2f8cff;--blue2:#1b5fb8;--acc:#ff7a1a;--ok:#3fc47a;--warn:#ffb020;--bad:#ff4d5e;--r:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:Outfit,Inter,system-ui,sans-serif;line-height:1.1;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 14px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--blue)}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}button.pri:hover{background:var(--blue2)}
+button.acc{background:var(--acc);border-color:var(--acc);color:#1a0d00;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+select,input[type=text],input[type=number],input[type=search],textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px}
+.mute{color:var(--mute)}.small{font-size:13px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
+.b-ok{color:var(--ok);border-color:#24583b}.b-warn{color:var(--warn);border-color:#6b5114}.b-bad{color:var(--bad);border-color:#6b2730}.b-blue{color:#8ec2ff;border-color:#24466f}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(180deg,#121a26,#0c1016);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header .wrap{display:flex;gap:16px;align-items:center;min-height:64px;flex-wrap:wrap;padding-block:8px}
+.logo{display:flex;gap:10px;align-items:center}
+.logo svg{flex:none}
+.logo h1{font-size:22px;letter-spacing:.2px}
+.logo span{color:var(--mute);font-size:13px;display:block;font-family:Inter,sans-serif}
+#sdinfo{margin-inline-start:auto;font-size:13px;color:var(--mute);text-align:right}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 14px;color:var(--mute);font-weight:600;white-space:nowrap}
+nav button.on{color:var(--ink);border-bottom-color:var(--acc)}
+nav .cnt{font-size:12px;margin-inline-start:6px;padding:1px 7px;border-radius:99px;background:var(--panel2)}
+nav .cnt.bad{background:var(--bad);color:#fff}
+</style>
+<header>
+  <div class="wrap">
+    <div class="logo">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="pl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fb0ff"/><stop offset="1" stop-color="#1b5fb8"/></linearGradient></defs><circle cx="20" cy="20" r="11" fill="url(#pl)"/><ellipse cx="20" cy="21" rx="18.5" ry="6" fill="none" stroke="#ff7a1a" stroke-width="2.6" transform="rotate(-18 20 21)"/><path d="M9.5 17a11 11 0 0 1 21 0" fill="none" stroke="#9fd0ff" stroke-width="1.4" opacity=".7"/></svg>
+      <div><h1>SAROO Manager</h1><span>Cartão SD do SAROO para Sega Saturn</span></div>
+    </div>
+    <div id="sdinfo">Nenhum cartão aberto</div>
+    <button class="pri" id="btnOpen">Abrir cartão SD</button>
+  </div>
+  <div class="wrap"><nav id="tabs" hidden></nav></div>
+</header>
+
+<style>
+#intro{padding-block:clamp(32px,6vw,72px)}
+#intro .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+#intro h2{font-size:clamp(32px,5vw,50px);margin-bottom:16px}
+#intro p{font-size:17px;max-width:60ch;color:#c9d3de}
+#intro ul{padding-left:20px;color:#c9d3de}
+#intro li{margin:6px 0}
+.menu{background:#05070a;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 30px 60px -30px #000;font-family:Outfit,sans-serif;position:relative;overflow:hidden}
+.menu::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 80% 0%,#173a66 0,transparent 60%),radial-gradient(90% 60% at 0% 100%,#3a1c05 0,transparent 60%);opacity:.9}
+.menu>*{position:relative}
+.menu .mh{display:flex;justify-content:space-between;color:#9fd0ff;font-size:13px;margin-bottom:10px}
+.menu .ml{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:14px}
+.menu ol{list-style:none;margin:0;padding:0;font-size:15px}
+.menu li{padding:5px 8px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d6e2ef}
+.menu li.sel{background:#1b5fb8;color:#fff}
+.menu .cv{width:128px;height:192px;border-radius:4px;background:linear-gradient(160deg,#ff7a1a,#7a2c00 55%,#14060a);display:grid;place-items:end start;padding:10px;font-weight:700;font-size:18px;line-height:1.05;color:#fff;box-shadow:inset 0 0 0 2px #0006}
+.menu .cv small{display:block;font-size:11px;font-weight:500;opacity:.8}
+.req{margin-top:18px;font-size:13px;color:var(--mute)}
+@media(max-width:820px){#intro .grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="intro" class="wrap">
+  <div class="grid">
+    <div>
+      <h2>Seu cartão do SAROO, organizado de verdade.</h2>
+      <p>Abra o cartão SD e o gerenciador lê cada jogo do jeito que o cart lê: identifica pelo IP.BIN, encontra a capa no <code>cover.bin</code>, aplica o <code>saroocfg.txt</code> e aponta o que vai dar problema antes de você ligar o Saturn.</p>
+      <ul>
+        <li>Capas: troque, baixe da base libretro ou envie a sua, e enxugue o <code>cover.bin</code> (o firmware só enxerga 2048 capas).</li>
+        <li>Configuração: idioma, ordem alfabética, categorias e ajustes por jogo com as recomendações da comunidade.</li>
+        <li>Saves: veja quais jogos têm save e faça backup de tudo num .zip.</li>
+      </ul>
+      <div class="row" style="margin-top:20px">
+        <button class="pri" id="btnOpen2">Abrir cartão SD</button>
+        <label class="mute small"><input type="file" id="roInput" webkitdirectory hidden>Sem suporte a pasta? <a href="#" id="roLink" style="color:#8ec2ff">Abrir só para leitura</a></label>
+      </div>
+      <p class="req">Funciona no Chrome ou Edge no computador. Selecione a raiz do cartão (a que contém a pasta <code>SAROO</code>). Nada é enviado para a internet; antes de gravar qualquer arquivo, uma cópia <code>.bak</code> é criada.</p>
+    </div>
+    <div class="menu" aria-hidden="true">
+      <div class="mh"><span>SAROO · Jogos</span><span>12 / 148</span></div>
+      <div class="ml">
+        <ol><li>Astal (USA)</li><li>Burning Rangers (USA)</li><li>Clockwork Knight (USA)</li><li class="sel">Dragon Force (USA)</li><li>Grandia (Japan) (Disc 1)</li><li>Guardian Heroes (USA)</li><li>Nights into Dreams (USA)</li><li>Panzer Dragoon II Zwei (USA)</li><li>Radiant Silvergun (Japan)</li></ol>
+        <div class="cv"><div>DRAGON<br>FORCE<small>128 × 192 · cover.bin</small></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+#app{padding-top:24px;padding-bottom:60px}
+.view[hidden]{display:none}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.bar input[type=search]{flex:1 1 220px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.stat b{display:block;font:700 28px/1.1 Outfit,sans-serif}
+.stat span{font-size:13px;color:var(--mute)}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;cursor:pointer;display:flex;flex-direction:column;text-align:left;padding:0}
+.card:hover{border-color:var(--blue)}
+.card .art{aspect-ratio:2/3;background:#07090c;display:grid;place-items:center;position:relative}
+.card .art img{width:100%;height:100%;object-fit:contain;image-rendering:auto}
+.card .art .none{color:#4b5868;font:600 13px Outfit,sans-serif;text-align:center;padding:10px}
+.card .art .flag{position:absolute;top:6px;right:6px}
+.card .meta{padding:9px 10px 11px;display:flex;flex-direction:column;gap:5px}
+.card .t{font-weight:600;font-size:14px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card .id{font-size:12px;color:var(--mute)}
+.card .bs{display:flex;gap:4px;flex-wrap:wrap}
+.empty{padding:40px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:var(--r)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:16px}
+.panel h3{font-size:20px;margin-bottom:10px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label{font-size:13px;color:var(--mute)}
+.issue{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.issue:first-child{border-top:0}
+.lvl{width:10px;height:10px;border-radius:50%;margin-top:6px}
+.lvl.grave{background:var(--bad)}.lvl.atencao{background:var(--warn)}.lvl.info{background:var(--blue)}
+.issue .where{font-size:12px;color:var(--mute)}
+textarea.code{width:100%;min-height:380px;font:13px/1.45 ui-monospace,Consolas,monospace;white-space:pre;tab-size:4}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{color:var(--mute);font-weight:500;font-size:13px}
+.scroll{overflow-x:auto}
+.meter{height:12px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:8px 0}
+.meter i{display:block;height:100%;background:var(--blue)}
+.meter i.over{background:var(--bad)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;gap:6px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 12px}
+.chip button{min-height:28px;padding:0 8px;border-radius:99px}
+</style>
+<main class="wrap" id="app" hidden>
+  <section class="view" id="v-jogos"></section>
+  <section class="view" id="v-capas" hidden></section>
+  <section class="view" id="v-config" hidden></section>
+  <section class="view" id="v-saves" hidden></section>
+  <section class="view" id="v-avisos" hidden></section>
+</main>
+
+<style>
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:0;width:min(920px,96vw);max-height:92vh}
+dialog::backdrop{background:#000a}
+dialog .dh{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:1}
+dialog .dh h3{font-size:20px;flex:1}
+dialog .db{padding:18px}
+.gd{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+.gd .big{width:200px;aspect-ratio:2/3;background:#07090c;border-radius:8px;display:grid;place-items:center;overflow:hidden}
+.gd .big img{width:100%;height:100%;object-fit:contain}
+dl.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:0 0 14px;font-size:14px}
+dl.kv dt{color:var(--mute)}dl.kv dd{margin:0;overflow-wrap:anywhere}
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.cand{padding:6px;text-align:center;font-size:12px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.cand img{width:100%;aspect-ratio:2/3;object-fit:contain;background:#07090c;border-radius:4px}
+.ed{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:start}
+.ed canvas{width:256px;image-rendering:pixelated;background:#07090c;border-radius:6px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0b2747;border:1px solid var(--blue);padding:10px 16px;border-radius:10px;z-index:50;max-width:92vw;display:none}
+#busy{position:fixed;inset:0;background:#000b;display:none;place-items:center;z-index:60}
+#busy div{background:var(--panel);border:1px solid var(--line);padding:20px 24px;border-radius:12px;min-width:280px;text-align:center}
+@media(max-width:640px){.gd,.ed{grid-template-columns:minmax(0,1fr)}.gd .big{width:160px}}
+</style>
+<dialog id="dlg"><div class="dh"><h3 id="dlgT"></h3><button id="dlgX" aria-label="Fechar">Fechar</button></div><div class="db" id="dlgB"></div></dialog>
+<div id="toast" role="status"></div>
+<div id="busy"><div><b id="busyT">Trabalhando…</b><div class="meter"><i id="busyM" style="width:0"></i></div><div class="small mute" id="busyS"></div></div></div>
+
+<footer class="wrap small mute" style="padding-block:24px;border-top:1px solid var(--line)">
+  SAROO Manager · formatos conferidos no firmware oficial <a style="color:#8ec2ff" href="https://github.com/tpunix/SAROO">tpunix/SAROO</a> · capas da base <a style="color:#8ec2ff" href="https://github.com/libretro-thumbnails/Sega_-_Saturn">libretro-thumbnails</a> · configurações recomendadas de <a style="color:#8ec2ff" href="https://github.com/williamdsw/saroo-configuration-list">williamdsw</a>. Nenhum jogo ou ROM incluído.
+</footer>
+
+<script>/*BOXART*/</script>
+<script>/*CORE*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
